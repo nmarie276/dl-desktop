@@ -48,7 +48,21 @@ dl-desktop
 
 The application opens Duolingo directly and applies the built-in privacy filters automatically.
 
-The window size and zoom factor can be set, while the application is closed, in the `window` entry of `~/.config/DL: language lessons/Preferences`.
+The window size and zoom factor can be set, while the application is closed, in the `window` entry of the `Preferences` file. Its location depends on the installation method:
+
+| Installation | Location |
+| --- | --- |
+| FlatHub | `~/.var/app/ro.go.hmlendea.DL-Desktop/config/DL: language lessons/Preferences` |
+| Snap | `~/snap/duolingo-desktop/current/.config/DL: language lessons/Preferences` |
+| Other | `~/.config/DL: language lessons/Preferences` |
+
+For example, for a zoom of 150%:
+
+```json
+"window":{"width":1280,"height":800,"zoomFactor":1.5}
+```
+
+The configured zoom factor applies at every start, so a zoom level set with the keyboard or the mouse is not kept after closing the application.
 
 ## ⚠️ Known Limitations
 

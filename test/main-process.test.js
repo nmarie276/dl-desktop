@@ -226,6 +226,25 @@ test("main process leaves a valid window configuration untouched", () => {
     assert.equal(fs.readFileSync(preferencesPath, "utf8"), preferences);
 });
 
+test("main process removes the zoom levels saved by Chromium before readiness", () => {
+    const window = { width: 1280, height: 800, zoomFactor: 1.25 };
+    const zoomLevels = { "10024117661730363541": { "www.duolingo.com": 2.223901085741545 } };
+    for (const [partition, expectedPreferences] of [
+        [{ per_host_zoom_levels: zoomLevels }, { window }],
+        [{ per_host_zoom_levels: zoomLevels, other: 1 }, { partition: { other: 1 }, window }],
+    ]) {
+        const userDataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dl-desktop user data "));
+        const preferencesPath = path.join(userDataDirectory, "Preferences");
+        fs.writeFileSync(preferencesPath, JSON.stringify({ partition, window }));
+        const { readyCallback, windows } = loadMainProcess(0, false, userDataDirectory);
+
+        assert.deepEqual(JSON.parse(fs.readFileSync(preferencesPath, "utf8")), expectedPreferences);
+
+        readyCallback();
+        assert.equal(windows[0].options.webPreferences.zoomFactor, 1.25);
+    }
+});
+
 test("main process leaves malformed Preferences files untouched", () => {
     for (const contents of ["{ not json", "[]", "null"]) {
         const userDataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dl-desktop user data "));

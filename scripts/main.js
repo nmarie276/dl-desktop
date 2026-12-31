@@ -280,9 +280,21 @@ function isValidWindowConfigurationValue(key, value) {
     return key === "zoomFactor" || Number.isInteger(value);
 }
 
+// Chromium saves the applied zoom factor as the zoom level of the visited host,
+// which then takes precedence over the configured zoom factor on the next start.
+function removeSavedZoomLevels(preferences) {
+    if (!isPlainObject(preferences.partition) || !("per_host_zoom_levels" in preferences.partition)) {
+        return preferences;
+    }
+
+    const { partition: { per_host_zoom_levels: _, ...partition }, ...otherPreferences } = preferences;
+    return Object.keys(partition).length > 0 ? { ...otherPreferences, partition } : otherPreferences;
+}
+
 // Reads the window configuration from Chromium's Preferences file, writing the
-// default values in place of missing or invalid ones. This must run before the
-// app is ready, so that Chromium loads (and keeps) the values written here.
+// default values in place of missing or invalid ones, and removing the zoom
+// levels saved by Chromium. This must run before the app is ready, so that
+// Chromium loads (and keeps) the values written here.
 function loadWindowConfiguration() {
     const preferencesPath = path.join(app.getPath("userData"), "Preferences");
     let preferences = {};
@@ -306,7 +318,8 @@ function loadWindowConfiguration() {
         configuration[key] = isValidWindowConfigurationValue(key, value) ? value : defaultValue;
     }
 
-    const isUpToDate = Object.keys(configuration).every(
+    const cleanedPreferences = removeSavedZoomLevels(preferences);
+    const isUpToDate = cleanedPreferences === preferences && Object.keys(configuration).every(
         (key) => storedConfiguration[key] === configuration[key]
     );
     if (!isUpToDate) {
@@ -314,7 +327,7 @@ function loadWindowConfiguration() {
             fs.mkdirSync(path.dirname(preferencesPath), { recursive: true });
             fs.writeFileSync(
                 preferencesPath,
-                JSON.stringify({ ...preferences, window: { ...storedConfiguration, ...configuration } })
+                JSON.stringify({ ...cleanedPreferences, window: { ...storedConfiguration, ...configuration } })
             );
         } catch {
             // The configuration still applies when the file cannot be written
